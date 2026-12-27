@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,109 +10,193 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101b2a;color:#f2f5fa;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{padding:25px 20px 18px;background:#172638;border-bottom:1px solid #304052}
-h1{font-size:25px;margin:0 0 5px}
-.sub{color:#a9b8c9;font-size:13px}
-main{max-width:1050px;margin:auto;padding:18px}
-.status{display:inline-block;background:#273b4d;color:#b8d7ed;padding:7px 11px;border-radius:20px;font-size:12px;margin:12px 0}
-h2{font-size:17px;margin:22px 0 12px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.card{background:#1b2b3e;border:1px solid #304258;border-radius:15px;padding:16px;min-width:0}
-.card .name{font-size:13px;color:#aebdce}
-.value{font-size:26px;font-weight:700;margin:10px 0 5px}
-.unit{font-size:13px;color:#aebdce}
-.note{font-size:11px;color:#91a6ba;margin-top:10px}
-.wide{grid-column:1/-1}
-.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.flow div{background:#263a4f;border-radius:10px;padding:13px 5px}
-.flow strong{display:block;font-size:19px;margin:7px 0}
-.flow small{color:#aebdce}
-.bar{height:9px;background:#304258;border-radius:10px;overflow:hidden;margin-top:10px}
-.bar span{display:block;height:100%;border-radius:10px}
-.green{background:#7bd69a}
-.blue{background:#5eb7ee}
-.yellow{background:#f1c66b}
-.purple{background:#b69af2}
-.bill{font-size:30px;font-weight:700;margin:10px 0}
-footer{text-align:center;color:#8296aa;font-size:11px;padding:30px 10px}
-@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wide{grid-column:span 3}}
+header{padding:24px 18px;background:#172638}
+h1{font-size:24px;margin:0 0 6px}
+.sub,.muted{color:#aebdce;font-size:13px}
+main{max-width:850px;margin:auto;padding:16px}
+.card{background:#1b2b3e;border:1px solid #304258;border-radius:14px;padding:17px;margin:12px 0}
+h2{font-size:17px;margin:8px 0 14px}
+label{display:block;font-size:13px;margin:13px 0 6px;color:#c7d5e4}
+input{width:100%;padding:13px;border-radius:9px;border:1px solid #50647a;background:#101b2a;color:white;font-size:15px}
+button{padding:12px 16px;border:0;border-radius:9px;background:#70c990;color:#102333;font-weight:bold;font-size:14px;margin:12px 6px 4px 0}
+button.secondary{background:#40566d;color:white}
+button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:#263a4f;padding:14px;border-radius:10px}
+.metric small{color:#b6c5d5}
+.metric strong{display:block;font-size:25px;margin-top:8px}
+.status{padding:10px;background:#263a4f;border-radius:9px;font-size:13px;margin:12px 0}
+.good{color:#8de0a9}.bad{color:#ff9999}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #40536a}
+footer{text-align:center;color:#8296aa;font-size:11px;padding:25px}
 </style>
 </head>
 <body>
 <header>
 <h1>My Home Energy ☀️</h1>
-<div class="sub">Your home energy management centre</div>
-<div class="status">DEMO MODE · Not connected to your equipment</div>
+<div class="sub">Your personal home energy dashboard</div>
+<div class="status" id="status">DEMO MODE · Octopus not connected</div>
 </header>
 <main>
-<h2>Today's energy</h2>
+
+<section class="card">
+<h2>Connect Octopus Energy</h2>
+<p class="muted">Enter your Octopus API details. Your credentials stay in this browser and are not written into the GitHub code.</p>
+
+<label>Octopus API key</label>
+<input id="apiKey" type="password" placeholder="sk_live_..." autocomplete="off">
+
+<label>Electricity MPAN</label>
+<input id="mpan" inputmode="numeric" placeholder="Your 13-digit MPAN">
+
+<label>Electricity meter serial number</label>
+<input id="serial" placeholder="Meter serial number">
+
+<button id="connect" onclick="connectOctopus()">Connect and retrieve readings</button>
+<button class="secondary" onclick="disconnect()">Disconnect and clear credentials</button>
+<div id="message" class="muted" role="status" aria-live="polite">Your details are not sent to GitHub.</div>
+</section>
+
+<section class="card">
+<h2>Electricity consumption</h2>
 <div class="grid">
-<div class="card">
-<div class="name">☀️ Solar generation</div>
-<div class="value">18.4 <span class="unit">kWh</span></div>
-<div class="note">Example daily generation</div>
+<div class="metric"><small>Last 7 days</small><strong id="week">— kWh</strong></div>
+<div class="metric"><small>Latest reading</small><strong id="latest">— kWh</strong></div>
+<div class="metric"><small>Number of readings</small><strong id="count">—</strong></div>
+<div class="metric"><small>Daily average</small><strong id="average">— kWh</strong></div>
 </div>
-<div class="card">
-<div class="name">🏠 Home consumption</div>
-<div class="value">24.6 <span class="unit">kWh</span></div>
-<div class="note">Example household usage</div>
-</div>
-<div class="card">
-<div class="name">⚡ Grid import</div>
-<div class="value">8.2 <span class="unit">kWh</span></div>
-<div class="note">Example electricity imported</div>
-</div>
-<div class="card">
-<div class="name">🔋 Battery charge</div>
-<div class="value">78<span class="unit">%</span></div>
-<div class="bar"><span class="green" style="width:78%"></span></div>
-<div class="note">Example state of charge</div>
-</div>
-<div class="card">
-<div class="name">♨️ Heat pump</div>
-<div class="value">9.1 <span class="unit">kWh</span></div>
-<div class="note">Example electricity consumption</div>
-</div>
-<div class="card">
-<div class="name">🔥 Gas usage</div>
-<div class="value">3.4 <span class="unit">kWh</span></div>
-<div class="note">Example daily gas consumption</div>
-</div>
-<div class="card wide">
-<div class="name">⚡ Where your electricity goes</div>
-<div class="flow">
-<div>☀️<strong>18.4</strong><small>Solar kWh</small></div>
-<div>🔋<strong>78%</strong><small>Battery charge</small></div>
-<div>🏠<strong>24.6</strong><small>Home kWh</small></div>
-</div>
-<div class="note">Illustrative figures only. Actual energy flows will be calculated once connected.</div>
-</div>
-</div>
-<h2>Energy costs</h2>
-<div class="grid">
-<div class="card">
-<div class="name">Today's electricity cost</div>
-<div class="value">£2.18</div>
-<div class="note">Demonstration figure</div>
-</div>
-<div class="card">
-<div class="name">Today's gas cost</div>
-<div class="value">£0.32</div>
-<div class="note">Demonstration figure</div>
-</div>
-<div class="card">
-<div class="name">Monthly bill projection</div>
-<div class="bill">£112.50</div>
-<div class="note">Illustrative monthly estimate</div>
-</div>
-</div>
+<p class="muted" id="updated">Waiting for Octopus connection.</p>
+</section>
+
+<section class="card">
+<h2>Recent daily usage</h2>
+<table>
+<thead><tr><th>Date</th><th>Consumption</th></tr></thead>
+<tbody id="daily">
+<tr><td colspan="2">Connect Octopus to see your readings.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="card">
 <h2>Our equipment</h2>
-<div class="grid">
-<div class="card"><div class="name">☀️ Solar inverter</div><div class="value" style="font-size:17px">SolaX 8kW</div><div class="note">Connection to be configured</div></div>
-<div class="card"><div class="name">🔋 Battery storage</div><div class="value" style="font-size:17px">GivEnergy</div><div class="note">Two battery units</div></div>
-<div class="card"><div class="name">♨️ Heat pump</div><div class="value" style="font-size:17px">Mitsubishi</div><div class="note">MELCloud connection to be configured</div></div>
-</div>
+<p>☀️ SolaX X1-SMART G2 8kW</p>
+<p>🔋 GivEnergy – two battery units</p>
+<p>♨️ Mitsubishi Ecodan heat pump</p>
+<p class="muted">Equipment connections will be added in later stages.</p>
+</section>
+
 </main>
 <footer>MY HOME ENERGY · Personal energy dashboard</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function setStatus(message, good=false){
+ $("status").textContent=message;
+ $("status").className="status "+(good?"good":"");
+}
+
+function saveDetails(){
+ localStorage.setItem("octopus_mpan",$("mpan").value.trim());
+ localStorage.setItem("octopus_serial",$("serial").value.trim());
+ localStorage.setItem("octopus_key",$("apiKey").value.trim());
+}
+
+async function connectOctopus(){
+ const key=$("apiKey").value.trim();
+ const mpan=$("mpan").value.trim();
+ const serial=$("serial").value.trim();
+
+ if(!key||!mpan||!serial){
+  $("message").textContent="Please complete all three fields.";
+  return;
+ }
+
+ $("connect").disabled=true;
+ $("message").textContent="Contacting Octopus Energy...";
+ setStatus("CONNECTING TO OCTOPUS");
+
+ try{
+  const auth=btoa(key+":");
+  const url="https://api.octopus.energy/v1/electricity-meter-points/"
+   +encodeURIComponent(mpan)+"/meters/"
+   +encodeURIComponent(serial)+"/consumption/?page_size=1000";
+
+  const response=await fetch(url,{
+   headers:{"Authorization":"Basic "+auth}
+  });
+
+  if(!response.ok){
+   if(response.status===401) throw new Error("API key not accepted. Check your key.");
+   if(response.status===403) throw new Error("Access denied. Check your meter details.");
+   if(response.status===404) throw new Error("Meter not found. Check your MPAN and serial number.");
+   throw new Error("Octopus returned error "+response.status);
+  }
+
+  const data=await response.json();
+  if(!data.results||data.results.length===0){
+   throw new Error("No readings returned. Check smart meter data availability.");
+  }
+
+  saveDetails();
+  localStorage.setItem("octopus_connected","yes");
+  displayReadings(data.results);
+  setStatus("OCTOPUS CONNECTED ✓",true);
+  $("message").textContent="Successfully connected. Your actual meter readings are displayed below.";
+
+ }catch(error){
+  $("message").textContent=error.message;
+  setStatus("CONNECTION UNSUCCESSFUL");
+ }
+ $("connect").disabled=false;
+}
+
+function displayReadings(readings){
+ const daily={};
+ let total=0;
+ readings.forEach(r=>{
+  const value=Number(r.consumption);
+  if(!Number.isFinite(value))return;
+  total+=value;
+  const date=new Date(r.interval_start).toLocaleDateString("en-GB");
+  daily[date]=(daily[date]||0)+value;
+ });
+ $("week").textContent=total.toFixed(2)+" kWh";
+ $("latest").textContent=Number(readings[0].consumption).toFixed(3)+" kWh";
+ $("count").textContent=readings.length;
+ $("average").textContent=(total/7).toFixed(2)+" kWh";
+ $("updated").textContent="Retrieved "+new Date().toLocaleString("en-GB");
+
+ $("daily").innerHTML=Object.entries(daily)
+  .slice(0,14)
+  .map(([date,value])=>"<tr><td>"+date+"</td><td>"+value.toFixed(2)+" kWh</td></tr>")
+  .join("");
+}
+
+function disconnect(){
+ localStorage.removeItem("octopus_key");
+ localStorage.removeItem("octopus_mpan");
+ localStorage.removeItem("octopus_serial");
+ localStorage.removeItem("octopus_connected");
+ $("apiKey").value="";
+ $("mpan").value="";
+ $("serial").value="";
+ $("week").textContent="— kWh";
+ $("latest").textContent="— kWh";
+ $("count").textContent="—";
+ $("average").textContent="— kWh";
+ $("daily").innerHTML="<tr><td colspan='2'>Disconnected.</td></tr>";
+ $("message").textContent="Credentials cleared from this browser.";
+ setStatus("DEMO MODE · Octopus disconnected");
+}
+
+window.addEventListener("load",()=>{
+ $("apiKey").value=localStorage.getItem("octopus_key")||"";
+ $("mpan").value=localStorage.getItem("octopus_mpan")||"";
+ $("serial").value=localStorage.getItem("octopus_serial")||"";
+});
+</script>
 </body>
 </html>
