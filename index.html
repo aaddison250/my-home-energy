@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,25 +9,25 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101b2a;color:#f2f5fa;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{padding:24px 18px;background:#172638}
+header{padding:23px 18px;background:#172638}
 h1{font-size:24px;margin:0 0 6px}
 .sub,.muted{color:#aebdce;font-size:13px}
-main{max-width:850px;margin:auto;padding:16px}
-.card{background:#1b2b3e;border:1px solid #304258;border-radius:14px;padding:17px;margin:12px 0}
-h2{font-size:17px;margin:8px 0 14px}
-label{display:block;font-size:13px;margin:13px 0 6px;color:#c7d5e4}
-input{width:100%;padding:13px;border-radius:9px;border:1px solid #50647a;background:#101b2a;color:white;font-size:15px}
-button{padding:12px 16px;border:0;border-radius:9px;background:#70c990;color:#102333;font-weight:bold;font-size:14px;margin:12px 6px 4px 0}
-button.secondary{background:#40566d;color:white}
-button:disabled{opacity:.5}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.metric{background:#263a4f;padding:14px;border-radius:10px}
-.metric small{color:#b6c5d5}
-.metric strong{display:block;font-size:25px;margin-top:8px}
+main{max-width:900px;margin:auto;padding:15px}
+.card{background:#1b2b3e;border:1px solid #304258;border-radius:14px;padding:16px;margin:12px 0}
+h2{font-size:17px;margin:7px 0 14px}
+label{display:block;font-size:13px;margin:12px 0 6px;color:#c7d5e4}
+input{width:100%;padding:12px;border-radius:9px;border:1px solid #50647a;background:#101b2a;color:white;font-size:15px}
+button{padding:12px 15px;border:0;border-radius:9px;background:#70c990;color:#102333;font-weight:bold;margin:12px 5px 3px 0}
+.secondary{background:#40566d;color:white}
 .status{padding:10px;background:#263a4f;border-radius:9px;font-size:13px;margin:12px 0}
-.good{color:#8de0a9}.bad{color:#ff9999}
+.good{color:#8de0a9}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:#263a4f;padding:14px;border-radius:10px;min-width:0}
+.metric small{color:#b6c5d5}
+.metric strong{display:block;font-size:23px;margin-top:8px;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #40536a}
+td,th{text-align:left;padding:10px 5px;border-bottom:1px solid #40536a}
+th:last-child,td:last-child{text-align:right}
 footer{text-align:center;color:#8296aa;font-size:11px;padding:25px}
 </style>
 </head>
@@ -36,45 +35,53 @@ footer{text-align:center;color:#8296aa;font-size:11px;padding:25px}
 <header>
 <h1>My Home Energy ☀️</h1>
 <div class="sub">Your personal home energy dashboard</div>
-<div class="status" id="status">DEMO MODE · Octopus not connected</div>
+<div class="status" id="status">OCTOPUS · Not connected</div>
 </header>
 <main>
 
 <section class="card">
-<h2>Connect Octopus Energy</h2>
-<p class="muted">Enter your Octopus API details. Your credentials stay in this browser and are not written into the GitHub code.</p>
-
-<label>Octopus API key</label>
-<input id="apiKey" type="password" placeholder="sk_live_..." autocomplete="off">
-
+<h2>Octopus Energy connection</h2>
+<label>API key</label>
+<input id="apiKey" type="password" autocomplete="off" placeholder="Your Octopus API key">
+<label>Account number</label>
+<input id="account" placeholder="A-XXXXXXXX">
 <label>Electricity MPAN</label>
-<input id="mpan" inputmode="numeric" placeholder="Your 13-digit MPAN">
-
+<input id="mpan" inputmode="numeric">
 <label>Electricity meter serial number</label>
-<input id="serial" placeholder="Meter serial number">
-
-<button id="connect" onclick="connectOctopus()">Connect and retrieve readings</button>
-<button class="secondary" onclick="disconnect()">Disconnect and clear credentials</button>
-<div id="message" class="muted" role="status" aria-live="polite">Your details are not sent to GitHub.</div>
+<input id="serial">
+<button onclick="connectOctopus()" id="connect">Connect and update data</button>
+<button class="secondary" onclick="disconnect()">Disconnect</button>
+<div id="message" class="muted" role="status" aria-live="polite">Your API key is stored in this browser, not in GitHub.</div>
 </section>
 
 <section class="card">
-<h2>Electricity consumption</h2>
+<h2>Your current tariff</h2>
 <div class="grid">
-<div class="metric"><small>Last 7 days</small><strong id="week">— kWh</strong></div>
-<div class="metric"><small>Latest reading</small><strong id="latest">— kWh</strong></div>
-<div class="metric"><small>Number of readings</small><strong id="count">—</strong></div>
-<div class="metric"><small>Daily average</small><strong id="average">— kWh</strong></div>
+<div class="metric"><small>Tariff</small><strong id="tariff">—</strong></div>
+<div class="metric"><small>Current unit rate</small><strong id="unitRate">—</strong></div>
+<div class="metric"><small>Standing charge</small><strong id="standing">—</strong></div>
+<div class="metric"><small>Last updated</small><strong id="updated" style="font-size:15px">—</strong></div>
 </div>
-<p class="muted" id="updated">Waiting for Octopus connection.</p>
+<p class="muted">Rates are retrieved from Octopus. Future tariff changes will be picked up on the next update.</p>
 </section>
 
 <section class="card">
-<h2>Recent daily usage</h2>
+<h2>Actual electricity costs</h2>
+<div class="grid">
+<div class="metric"><small>Consumption retrieved</small><strong id="usage">—</strong></div>
+<div class="metric"><small>Energy charges</small><strong id="energyCost">—</strong></div>
+<div class="metric"><small>Standing charges</small><strong id="standingCost">—</strong></div>
+<div class="metric"><small>Total estimated cost</small><strong id="totalCost">—</strong></div>
+</div>
+<p class="muted" id="period">Waiting for readings.</p>
+</section>
+
+<section class="card">
+<h2>Daily electricity breakdown</h2>
 <table>
-<thead><tr><th>Date</th><th>Consumption</th></tr></thead>
+<thead><tr><th>Date</th><th>Usage</th><th>Cost</th></tr></thead>
 <tbody id="daily">
-<tr><td colspan="2">Connect Octopus to see your readings.</td></tr>
+<tr><td colspan="3">Connect your account to begin.</td></tr>
 </tbody>
 </table>
 </section>
@@ -84,119 +91,210 @@ footer{text-align:center;color:#8296aa;font-size:11px;padding:25px}
 <p>☀️ SolaX X1-SMART G2 8kW</p>
 <p>🔋 GivEnergy – two battery units</p>
 <p>♨️ Mitsubishi Ecodan heat pump</p>
-<p class="muted">Equipment connections will be added in later stages.</p>
+<p class="muted">Further equipment integrations to follow.</p>
 </section>
 
 </main>
 <footer>MY HOME ENERGY · Personal energy dashboard</footer>
 
 <script>
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
+const base="https://api.octopus.energy/v1/";
 
-function setStatus(message, good=false){
- $("status").textContent=message;
+function status(s,good=false){
+ $("status").textContent=s;
  $("status").className="status "+(good?"good":"");
 }
-
-function saveDetails(){
- localStorage.setItem("octopus_mpan",$("mpan").value.trim());
- localStorage.setItem("octopus_serial",$("serial").value.trim());
- localStorage.setItem("octopus_key",$("apiKey").value.trim());
+function authHeader(key){
+ const bytes=new TextEncoder().encode(key+":");
+ const binary=Array.from(bytes,b=>String.fromCharCode(b)).join("");
+ return "Basic "+btoa(binary);
 }
-
+async function getJSON(url,headers={}){
+ const r=await fetch(url,{headers});
+ if(!r.ok)throw Error("Octopus API error "+r.status);
+ return r.json();
+}
+async function allPages(url,headers={}){
+ let output=[];
+ while(url){
+  const d=await getJSON(url,headers);
+  output=output.concat(d.results||[]);
+  url=d.next;
+ }
+ return output;
+}
+function findMeter(obj,mpan){
+ if(!obj||typeof obj!=="object")return null;
+ if(Array.isArray(obj)){
+  for(const x of obj){const found=findMeter(x,mpan);if(found)return found;}
+ }else{
+  if(String(obj.mpan||"")===mpan)return obj;
+  for(const x of Object.values(obj)){
+   const found=findMeter(x,mpan);if(found)return found;
+  }
+ }
+ return null;
+}
+function gbDate(iso){
+ return new Date(iso).toLocaleDateString("en-GB",{timeZone:"Europe/London"});
+}
+function pounds(n){return "£"+n.toFixed(2);}
+function rateFor(time,rates){
+ const t=new Date(time).getTime();
+ return rates.find(r=>
+  new Date(r.valid_from).getTime()<=t &&
+  (r.valid_to===null || new Date(r.valid_to).getTime()>t)
+ );
+}
+function displayCosts(readings,rates,charges){
+ const days={};
+ let usage=0,energy=0;
+ let missing=0;
+ readings.forEach(r=>{
+  const kwh=Number(r.consumption);
+  const date=gbDate(r.interval_start);
+  const rate=rateFor(r.interval_start,rates);
+  if(!days[date])days[date]={usage:0,energy:0};
+  days[date].usage+=kwh;
+  usage+=kwh;
+  if(rate){
+   const price=Number(rate.value_inc_vat);
+   if(Number.isFinite(price)){
+    const cost=kwh*price/100;
+    days[date].energy+=cost;
+    energy+=cost;
+   }else missing++;
+  }else missing++;
+ });
+ let standingTotal=0;
+ for(const date of Object.keys(days)){
+  const midnight=new Date(date.split("/").reverse().join("-")+"T12:00:00");
+  const charge=charges.find(c=>
+   new Date(c.valid_from)<=midnight &&
+   (!c.valid_to || new Date(c.valid_to)>midnight)
+  );
+  if(charge && Number.isFinite(Number(charge.value_inc_vat))){
+   days[date].standing=Number(charge.value_inc_vat)/100;
+   standingTotal+=days[date].standing;
+  }else days[date].standing=0;
+ }
+ $("usage").textContent=usage.toFixed(2)+" kWh";
+ $("energyCost").textContent=pounds(energy);
+ $("standingCost").textContent=pounds(standingTotal);
+ $("totalCost").textContent=pounds(energy+standingTotal);
+ $("period").textContent=Object.keys(days).length+
+  " calendar days · "+readings.length+
+  " half-hourly readings · "+missing+" intervals without a matched price.";
+ $("daily").innerHTML=Object.entries(days)
+  .sort((a,b)=>{
+   const parse=s=>{const [d,m,y]=s.split("/");return new Date(y,m-1,d);};
+   return parse(b[0])-parse(a[0]);
+  })
+  .map(([date,v])=>"<tr><td>"+date+"</td><td>"+
+   v.usage.toFixed(2)+" kWh</td><td>"+
+   pounds(v.energy+v.standing)+"</td></tr>").join("");
+}
 async function connectOctopus(){
  const key=$("apiKey").value.trim();
+ const account=$("account").value.trim();
  const mpan=$("mpan").value.trim();
  const serial=$("serial").value.trim();
-
- if(!key||!mpan||!serial){
-  $("message").textContent="Please complete all three fields.";
+ if(!key||!account||!mpan||!serial){
+  $("message").textContent="Please complete all four fields.";
   return;
  }
-
  $("connect").disabled=true;
- $("message").textContent="Contacting Octopus Energy...";
- setStatus("CONNECTING TO OCTOPUS");
-
+ $("message").textContent="Checking your Octopus account and tariff...";
+ status("CONNECTING TO OCTOPUS");
  try{
-  const auth=btoa([...new TextEncoder().encode(key+":")].map(b=>String.fromCharCode(b)).join(""));
-  const url="https://api.octopus.energy/v1/electricity-meter-points/"
-   +encodeURIComponent(mpan)+"/meters/"
-   +encodeURIComponent(serial)+"/consumption/?page_size=1000";
+  const headers={Authorization:authHeader(key)};
+  const accountData=await getJSON(base+"accounts/"+
+   encodeURIComponent(account)+"/",headers);
+  const meter=findMeter(accountData,mpan);
+  if(!meter)throw Error("Your MPAN was not found in this account.");
 
-  const response=await fetch(url,{
-   headers:{"Authorization":"Basic "+auth}
-  });
+  const agreements=(meter.agreements||[])
+   .filter(a=>a.tariff_code)
+   .sort((a,b)=>new Date(b.valid_from)-new Date(a.valid_from));
+  const now=Date.now();
+  const agreement=agreements.find(a=>
+   new Date(a.valid_from).getTime()<=now &&
+   (!a.valid_to || new Date(a.valid_to).getTime()>now)
+  )||agreements[0];
+  if(!agreement)throw Error("Could not find an electricity tariff agreement.");
 
-  if(!response.ok){
-   if(response.status===401) throw new Error("API key not accepted. Check your key.");
-   if(response.status===403) throw new Error("Access denied. Check your meter details.");
-   if(response.status===404) throw new Error("Meter not found. Check your MPAN and serial number.");
-   throw new Error("Octopus returned error "+response.status);
-  }
+  const tariff=agreement.tariff_code;
+  if(!tariff.startsWith("E-1R-"))
+   throw Error("This version supports single-register electricity tariffs only.");
 
-  const data=await response.json();
-  if(!data.results||data.results.length===0){
-   throw new Error("No readings returned. Check smart meter data availability.");
-  }
+  const product=tariff.slice(5,tariff.lastIndexOf("-"));
+  if(!product)throw Error("Could not identify your Octopus product code.");
 
-  saveDetails();
-  localStorage.setItem("octopus_connected","yes");
-  displayReadings(data.results);
-  setStatus("OCTOPUS CONNECTED ✓",true);
-  $("message").textContent="Successfully connected. Your actual meter readings are displayed below.";
+  const end=new Date();
+  const start=new Date(end.getTime()-14*24*60*60*1000);
+  const iso=d=>d.toISOString();
+  const period="period_from="+encodeURIComponent(iso(start))+
+   "&period_to="+encodeURIComponent(iso(end))+"&page_size=1500";
 
- }catch(error){
-  $("message").textContent=error.message;
-  setStatus("CONNECTION UNSUCCESSFUL");
+  $("message").textContent="Retrieving your half-hourly readings and tariff prices...";
+  const consumptionURL=base+"electricity-meter-points/"+
+   encodeURIComponent(mpan)+"/meters/"+
+   encodeURIComponent(serial)+"/consumption/?"+period;
+
+  const tariffURL=base+"products/"+encodeURIComponent(product)+
+   "/electricity-tariffs/"+encodeURIComponent(tariff)+
+   "/standard-unit-rates/?"+period;
+
+  const standingURL=base+"products/"+encodeURIComponent(product)+
+   "/electricity-tariffs/"+encodeURIComponent(tariff)+
+   "/standing-charges/?"+period;
+
+  const [readings,rates,charges]=await Promise.all([
+   allPages(consumptionURL,headers),
+   allPages(tariffURL),
+   allPages(standingURL)
+  ]);
+  if(!readings.length)throw Error("No consumption readings returned.");
+  if(!rates.length)throw Error("No tariff rates returned.");
+
+  displayCosts(readings,rates,charges);
+  const current=rateFor(new Date().toISOString(),rates);
+  $("tariff").textContent=product;
+  $("unitRate").textContent=current?
+   Number(current.value_inc_vat).toFixed(2)+"p/kWh":"See rate history";
+  $("standing").textContent=charges.length?
+   Number(charges[0].value_inc_vat).toFixed(2)+"p/day":"Unavailable";
+  $("updated").textContent=new Date().toLocaleString("en-GB");
+  localStorage.setItem("octopus_key",key);
+  localStorage.setItem("octopus_account",account);
+  localStorage.setItem("octopus_mpan",mpan);
+  localStorage.setItem("octopus_serial",serial);
+  status("OCTOPUS CONNECTED ✓",true);
+  $("message").textContent="Successfully updated. Tariff: "+tariff;
+ }catch(e){
+  status("UPDATE UNSUCCESSFUL");
+  $("message").textContent=e.message;
  }
  $("connect").disabled=false;
 }
-
-function displayReadings(readings){
- const daily={};
- let total=0;
- readings.forEach(r=>{
-  const value=Number(r.consumption);
-  if(!Number.isFinite(value))return;
-  total+=value;
-  const date=new Date(r.interval_start).toLocaleDateString("en-GB");
-  daily[date]=(daily[date]||0)+value;
- });
- $("week").textContent=total.toFixed(2)+" kWh";
- $("latest").textContent=Number(readings[0].consumption).toFixed(3)+" kWh";
- $("count").textContent=readings.length;
- $("average").textContent=(total/7).toFixed(2)+" kWh";
- $("updated").textContent="Retrieved "+new Date().toLocaleString("en-GB");
-
- $("daily").innerHTML=Object.entries(daily)
-  .slice(0,14)
-  .map(([date,value])=>"<tr><td>"+date+"</td><td>"+value.toFixed(2)+" kWh</td></tr>")
-  .join("");
-}
-
 function disconnect(){
- localStorage.removeItem("octopus_key");
- localStorage.removeItem("octopus_mpan");
- localStorage.removeItem("octopus_serial");
- localStorage.removeItem("octopus_connected");
- $("apiKey").value="";
- $("mpan").value="";
- $("serial").value="";
- $("week").textContent="— kWh";
- $("latest").textContent="— kWh";
- $("count").textContent="—";
- $("average").textContent="— kWh";
- $("daily").innerHTML="<tr><td colspan='2'>Disconnected.</td></tr>";
- $("message").textContent="Credentials cleared from this browser.";
- setStatus("DEMO MODE · Octopus disconnected");
+ ["octopus_key","octopus_account","octopus_mpan",
+  "octopus_serial"].forEach(k=>localStorage.removeItem(k));
+ ["apiKey","account","mpan","serial"].forEach(k=>$(k).value="");
+ ["usage","energyCost","standingCost","totalCost",
+  "tariff","unitRate","standing","updated"].forEach(k=>$(k).textContent="—");
+ $("daily").innerHTML="<tr><td colspan='3'>Disconnected.</td></tr>";
+ $("message").textContent="Saved credentials cleared from this browser.";
+ status("OCTOPUS DISCONNECTED");
 }
-
 window.addEventListener("load",()=>{
  $("apiKey").value=localStorage.getItem("octopus_key")||"";
+ $("account").value=localStorage.getItem("octopus_account")||"";
  $("mpan").value=localStorage.getItem("octopus_mpan")||"";
  $("serial").value=localStorage.getItem("octopus_serial")||"";
 });
 </script>
 </body>
 </html>
+
