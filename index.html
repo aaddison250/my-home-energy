@@ -347,7 +347,7 @@ async function connectOctopus(){
   if(!product)throw Error("Could not identify your Octopus product code.");
 
   const end=new Date();
-  const start=new Date(end.getFullYear(),end.getMonth(),1);
+  const start=new Date(end.getTime()-35*24*60*60*1000);
   const iso=d=>d.toISOString();
   const period="period_from="+encodeURIComponent(iso(start))+
    "&period_to="+encodeURIComponent(iso(end))+"&page_size=1500";
