@@ -77,6 +77,38 @@ footer{text-align:center;color:#8296aa;font-size:11px;padding:25px}
 </section>
 
 <section class="card">
+<h2>Weekly and monthly spending</h2>
+<div class="grid">
+<div class="metric">
+<small>Last 7 days</small>
+<strong id="weeklyCost">—</strong>
+</div>
+<div class="metric">
+<small>This month</small>
+<strong id="monthlyCost">—</strong>
+</div>
+<div class="metric">
+<small>Weekly consumption</small>
+<strong id="weeklyUsage">—</strong>
+</div>
+<div class="metric">
+<small>Monthly consumption</small>
+<strong id="monthlyUsage">—</strong>
+</div>
+</div>
+<h2>Cosy tariff breakdown</h2>
+<table>
+<thead>
+<tr><th>Rate period</th><th>Usage</th><th>Energy cost</th></tr>
+</thead>
+<tbody id="rateBreakdown">
+<tr><td colspan="3">Waiting for readings.</td></tr>
+</tbody>
+</table>
+<p class="muted">Rates are classified by their relative prices on each day.</p>
+</section>
+
+<section class="card">
 <h2>Daily electricity breakdown</h2>
 <table>
 <thead><tr><th>Date</th><th>Usage</th><th>Cost</th></tr></thead>
@@ -147,54 +179,137 @@ function rateFor(time,rates){
   (r.valid_to===null || new Date(r.valid_to).getTime()>t)
  );
 }
+
 function displayCosts(readings,rates,charges){
  const days={};
- let usage=0,energy=0;
- let missing=0;
+ let usage=0,energy=0,missing=0;
+
  readings.forEach(r=>{
   const kwh=Number(r.consumption);
   const date=gbDate(r.interval_start);
   const rate=rateFor(r.interval_start,rates);
-  if(!days[date])days[date]={usage:0,energy:0};
+
+  if(!days[date])
+   days[date]={usage:0,energy:0,standing:0,intervals:[]};
+
   days[date].usage+=kwh;
   usage+=kwh;
-  if(rate){
+
+  if(rate && Number.isFinite(Number(rate.value_inc_vat))){
    const price=Number(rate.value_inc_vat);
-   if(Number.isFinite(price)){
-    const cost=kwh*price/100;
-    days[date].energy+=cost;
-    energy+=cost;
-   }else missing++;
-  }else missing++;
+   const cost=kwh*price/100;
+   days[date].energy+=cost;
+   energy+=cost;
+   days[date].intervals.push({kwh,price,cost});
+  }else{
+   missing++;
+  }
  });
+
  let standingTotal=0;
+
  for(const date of Object.keys(days)){
-  const midnight=new Date(date.split("/").reverse().join("-")+"T12:00:00");
+  const [d,m,y]=date.split("/").map(Number);
+  const midnight=new Date(y,m-1,d,12);
+
   const charge=charges.find(c=>
    new Date(c.valid_from)<=midnight &&
    (!c.valid_to || new Date(c.valid_to)>midnight)
   );
+
   if(charge && Number.isFinite(Number(charge.value_inc_vat))){
    days[date].standing=Number(charge.value_inc_vat)/100;
    standingTotal+=days[date].standing;
-  }else days[date].standing=0;
+  }
  }
+
+ const dates=Object.keys(days).sort((a,b)=>{
+  const parse=s=>{
+   const [d,m,y]=s.split("/").map(Number);
+   return new Date(y,m-1,d);
+  };
+  return parse(a)-parse(b);
+ });
+
+ const latest=dates[dates.length-1];
+ const [ld,lm,ly]=latest.split("/").map(Number);
+ const latestDate=new Date(ly,lm-1,ld);
+ const weekStart=new Date(latestDate);
+ weekStart.setDate(weekStart.getDate()-6);
+
+ let weekCost=0,weekUsage=0;
+ let monthCost=0,monthUsage=0;
+
+ const bands={
+  "Cheap rate":{usage:0,cost:0},
+  "Standard rate":{usage:0,cost:0},
+  "Peak rate":{usage:0,cost:0}
+ };
+
+ dates.forEach(date=>{
+  const [d,m,y]=date.split("/").map(Number);
+  const day=new Date(y,m-1,d);
+  const v=days[date];
+  const total=v.energy+v.standing;
+
+  if(day>=weekStart && day<=latestDate){
+   weekCost+=total;
+   weekUsage+=v.usage;
+  }
+
+  if(m===lm && y===ly){
+   monthCost+=total;
+   monthUsage+=v.usage;
+  }
+
+  const prices=[...new Set(v.intervals.map(x=>x.price))]
+   .sort((a,b)=>a-b);
+
+  v.intervals.forEach(x=>{
+   let name="Standard rate";
+
+   if(prices.length>=2 && x.price===prices[0])
+    name="Cheap rate";
+
+   if(prices.length>=2 && x.price===prices[prices.length-1])
+    name="Peak rate";
+
+   bands[name].usage+=x.kwh;
+   bands[name].cost+=x.cost;
+  });
+ });
+
  $("usage").textContent=usage.toFixed(2)+" kWh";
  $("energyCost").textContent=pounds(energy);
  $("standingCost").textContent=pounds(standingTotal);
  $("totalCost").textContent=pounds(energy+standingTotal);
- $("period").textContent=Object.keys(days).length+
-  " calendar days · "+readings.length+
-  " half-hourly readings · "+missing+" intervals without a matched price.";
- $("daily").innerHTML=Object.entries(days)
-  .sort((a,b)=>{
-   const parse=s=>{const [d,m,y]=s.split("/");return new Date(y,m-1,d);};
-   return parse(b[0])-parse(a[0]);
-  })
-  .map(([date,v])=>"<tr><td>"+date+"</td><td>"+
+
+ $("weeklyCost").textContent=pounds(weekCost);
+ $("monthlyCost").textContent=pounds(monthCost);
+ $("weeklyUsage").textContent=weekUsage.toFixed(2)+" kWh";
+ $("monthlyUsage").textContent=monthUsage.toFixed(2)+" kWh";
+
+ $("rateBreakdown").innerHTML=Object.entries(bands)
+  .map(([name,v])=>
+   "<tr><td>"+name+"</td><td>"+
    v.usage.toFixed(2)+" kWh</td><td>"+
-   pounds(v.energy+v.standing)+"</td></tr>").join("");
+   pounds(v.cost)+"</td></tr>"
+  ).join("");
+
+ $("period").textContent=dates.length+
+  " calendar days · "+readings.length+
+  " half-hourly readings · "+missing+
+  " intervals without a matched price.";
+
+ $("daily").innerHTML=dates.slice().reverse()
+  .map(date=>{
+   const v=days[date];
+   return "<tr><td>"+date+"</td><td>"+
+    v.usage.toFixed(2)+" kWh</td><td>"+
+    pounds(v.energy+v.standing)+"</td></tr>";
+  }).join("");
 }
+
 async function connectOctopus(){
  const key=$("apiKey").value.trim();
  const account=$("account").value.trim();
